@@ -113,6 +113,18 @@ details summary{cursor:pointer;color:var(--accent);font-weight:600}
 details ol{padding-left:20px;margin:8px 0}
 details code{background:var(--bg);padding:1px 5px;border-radius:5px;word-break:break-all}
 pre.code{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11.5px;line-height:1.5;overflow:auto;max-height:240px;color:var(--ink);white-space:pre}
+.acc{padding:0;overflow:hidden}
+.acc-h{width:100%;display:flex;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:inherit;padding:16px 14px;cursor:pointer;text-align:left}
+.acc-t{font-weight:700;font-size:17px;flex:1;min-width:0}
+.acc-s{font-size:13px;color:var(--mute)}
+.acc .chev{width:22px;height:22px;flex:0 0 22px;stroke:var(--mute);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.acc.open .chev{transform:rotate(180deg)}
+.acc-b{display:none;padding:0 14px 14px}
+.acc.open .acc-b{display:block}
+.acc.danger{border-color:var(--out)}
+.acc.danger .acc-t{color:var(--out)}
+.pw{position:relative}
+.pwb{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:10px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -245,7 +257,7 @@ const NAV=[
   ['ledger','流水','<path d="M4 6h16M4 12h16M4 18h10"/>'],
   ['add','新增','<path d="M12 5v14M5 12h14"/>'],
   ['stats','統計','<path d="M5 20V10M12 20V4M19 20v-7"/>'],
-  ['banks','銀行','<path d="M3 10 12 4l9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8"/><path d="M3 21h18"/>']
+  ['banks','設定','<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']
 ];
 function renderNav(){
   document.getElementById('nav').innerHTML=NAV.map(([k,l,p])=>{
@@ -261,6 +273,7 @@ document.getElementById('nav').addEventListener('click',e=>{
 });
 function go(v){view=v;render();window.scrollTo(0,0)}
 function render(){
+  document.getElementById('app').onclick=null;
   renderNav();
   document.getElementById('hsub').textContent='共 '+S.tx.length+' 筆記錄';
   ({ledger:vLedger,add:vForm,stats:vStats,banks:vBanks})[view]();
@@ -436,21 +449,22 @@ function copyText(t){
     try{document.execCommand('copy')?res():rej()}catch(e){rej(e)}ta.remove();
   });
 }
+const OPEN={bank:false,sync:false,backup:false,danger:false};
 function vBanks(){
   const on=localStorage.getItem(SYNCON)==='1',ls=+localStorage.getItem(LASTSYNC)||0;
   const key=gasKey()||randKey();
+  const acc=(id,title,sub,body,cls)=>'<div class="card acc'+(OPEN[id]?' open':'')+(cls?' '+cls:'')+'" data-acc="'+id+'"><button type="button" class="acc-h" aria-expanded="'+(OPEN[id]?'true':'false')+'"><span class="acc-t">'+title+'</span><span class="acc-s">'+sub+'</span><svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><div class="acc-b">'+body+'</div></div>';
   document.getElementById('app').innerHTML=
-   '<div class="card"><div style="font-weight:700;font-size:17px">銀行名單</div>'+
+    acc('bank','銀行名單','共 '+S.banks.length+' 個',
    '<div class="hint">直接修改名稱即可，共 '+S.banks.length+' 個位置（最後 10 個是備用）。名稱改了，過往記錄會一併更新。</div>'+
    S.banks.map((b,i)=>'<div class="brow"><span class="n">'+(i+1)+'</span>'+
-     '<input class="name" data-i="'+i+'" maxlength="24" value="'+esc(b.name)+'" placeholder="銀行'+(i+1)+'"></div>').join('')+'</div>'+
-
-   '<div class="card"><div style="font-weight:700;font-size:17px;margin-bottom:4px">Google Drive 雲端同步</div>'+
+     '<input class="name" data-i="'+i+'" maxlength="24" value="'+esc(b.name)+'" placeholder="銀行'+(i+1)+'"></div>').join(''))+
+    acc('sync','Google Drive 雲端同步',on?'已開啟':'未開啟',
    '<div class="hint" style="margin-top:0">用你自己的 Google Apps Script 把資料存到你的 Google Drive，不需要 Client ID。</div>'+
    '<label class="f">Apps Script 網址（以 /exec 結尾）</label>'+
    '<input id="gurl" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(gasUrl())+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
    '<label class="f">同步密碼（要與腳本內的密碼一樣）</label>'+
-   '<input id="gkey" value="'+esc(key)+'" autocomplete="off" autocapitalize="off" spellcheck="false">'+
+   '<div class="pw"><input id="gkey" type="password" value="'+esc(key)+'" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
    '<div style="height:12px"></div><div class="row"><button class="btn" id="gsave">'+(on?'立即同步':'儲存並同步')+'</button>'+
    (on?'<button class="btn ghost" id="gout">停止同步</button>':'')+'</div>'+
    '<div class="gstat '+esc(gmsg.cls||'')+'" id="gstat">'+esc(gmsg.msg||(on&&ls?'上次同步：'+new Date(ls).toLocaleString('zh-HK'):''))+'</div>'+
@@ -464,26 +478,35 @@ function vBanks(){
    '<li>複製出現的「網頁應用程式網址」（以 /exec 結尾），貼到上面，按「儲存並同步」。</li></ol>'+
    '<div class="row" style="margin:8px 0"><button class="btn ghost" id="gcopy">複製腳本</button></div>'+
    '<pre class="code" id="gcode"></pre>'+
-   '資料會存成你 Google Drive 根目錄的 <code>bankflow-data.json</code>。多部手機填入同一個網址和密碼，記錄就會自動合併。之後如果修改腳本內容，要再「部署」→「管理部署作業」→ 編輯 → 新版本。</details></div>'+
-
-   '<div class="card"><div style="font-weight:700;font-size:17px;margin-bottom:10px">資料備份</div>'+
+   '資料會存成你 Google Drive 根目錄的 <code>bankflow-data.json</code>。多部手機填入同一個網址和密碼，記錄就會自動合併。之後如果修改腳本內容，要再「部署」→「管理部署作業」→ 編輯 → 新版本。</details>')+
+    acc('backup','資料備份','匯出／匯入',
    '<div class="row"><button class="btn ghost" id="ej">匯出備份 JSON</button><button class="btn ghost" id="ec">匯出 CSV</button></div>'+
    '<div style="height:10px"></div><button class="btn ghost" id="ij">匯入備份</button>'+
    '<input type="file" id="fi" accept="application/json,.json" style="display:none">'+
-   '<div class="hint">資料存在這部手機的瀏覽器／桌面 App 內。換手機或清除瀏覽資料前，請先同步或匯出備份。</div>'+
-   '<div style="height:6px"></div><button class="btn danger" id="ca">清除所有記錄</button></div>';
+   '<div class="hint">資料存在這部手機的瀏覽器／桌面 App 內。換手機或清除瀏覽資料前，請先同步或匯出備份。</div>')+
+    acc('danger','危險區域','',
+      '<div class="hint" style="margin-top:0">清除後無法還原，建議先匯出備份。銀行名稱不會被清除。</div><div style="height:6px"></div><button class="btn danger" id="ca">清除所有記錄</button>','danger');
   const $=id=>document.getElementById(id);
-  $('gcode').textContent=GAS_CODE.replace('__KEY__',key);
-  document.getElementById('app').oninput=e=>{
+  const app=document.getElementById('app');
+  let shown=false;
+  const refCode=()=>{const k=$('gkey').value.trim();$('gcode').textContent=GAS_CODE.replace('__KEY__',()=>k?(shown?k:'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'):'請改成你的密碼')};
+  refCode();
+  app.onclick=e=>{
+    const h=e.target.closest('.acc-h');if(!h)return;
+    const c=h.parentNode,id=c.dataset.acc;OPEN[id]=!OPEN[id];
+    c.classList.toggle('open',OPEN[id]);h.setAttribute('aria-expanded',OPEN[id]?'true':'false');
+  };
+  app.oninput=e=>{
     const t=e.target,i=+t.dataset.i;
     if(t.classList.contains('name')&&!isNaN(i)){S.banks[i].name=t.value;save('b')}
-    if(t.id==='gkey')$('gcode').textContent=GAS_CODE.replace('__KEY__',t.value.trim()||'請改成你的密碼');
+    if(t.id==='gkey')refCode();
   };
-  $('gcopy').onclick=()=>copyText(GAS_CODE.replace('__KEY__',$('gkey').value.trim()||'請改成你的密碼')).then(()=>toast('已複製腳本，去貼到 Apps Script'),()=>toast('複製失敗，請長按下方文字手動複製'));
+  $('gcopy').onclick=()=>copyText(GAS_CODE.replace('__KEY__',()=>$('gkey').value.trim()||'請改成你的密碼')).then(()=>toast('已複製腳本，去貼到 Apps Script'),()=>toast('複製失敗，請長按下方文字手動複製'));
   $('gsave').onclick=()=>{
     const u=$('gurl').value.trim(),k=$('gkey').value.trim();
     if(!/^https:\/\/script\.google\.com\/.+\/exec/.test(u)){toast('請貼上以 /exec 結尾的 Apps Script 網址');return}
     if(!k){toast('請輸入同步密碼');return}
+    if(/['"\\\s]/.test(k)){toast('密碼不可包含空格、引號或反斜線');return}
     localStorage.setItem(GASURL,u);localStorage.setItem(GASKEY,k);localStorage.setItem(SYNCON,'1');
     syncNow(true);
   };
