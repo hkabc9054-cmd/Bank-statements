@@ -56,7 +56,7 @@ textarea{resize:none;min-height:70px}
 .chip{flex:0 0 auto;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-size:14px;cursor:pointer;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .chip.on{background:var(--tf);border-color:var(--tf);color:var(--tf-ink);font-weight:700}
-.seg{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .seg input{display:none}
 .seg label{text-align:center;padding:10px 2px;border-radius:12px;border:1.5px solid var(--line);font-size:13px;line-height:1.25;cursor:pointer;background:var(--bg)}
 .seg label b{display:block;font-size:15px}
@@ -90,7 +90,7 @@ textarea{resize:none;min-height:70px}
 .it .m .note{font-size:12.5px;color:var(--mute);margin-top:2px}
 .it .a{white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);
-  display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+  display:grid;grid-template-columns:repeat(5,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
 nav button{border:0;background:none;color:var(--mute);font:inherit;font-size:11px;padding:6px 0;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--accent);font-weight:700}
@@ -125,6 +125,23 @@ pre.code{background:var(--bg);border:1px solid var(--line);border-radius:10px;pa
 .acc.danger .acc-t{color:var(--out)}
 .pw{position:relative}
 .pwb{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:10px;cursor:pointer}
+.srch{border:1.5px solid var(--line);border-radius:14px;margin:12px 0;background:var(--bg);overflow:hidden}
+.srch-h{width:100%;display:flex;align-items:center;gap:8px;background:none;border:0;color:var(--ink);font:inherit;padding:12px;cursor:pointer;text-align:left}
+.srch-h .mag{width:20px;height:20px;flex:0 0 20px;stroke:var(--accent);fill:none;stroke-width:2;stroke-linecap:round}
+.srch-t{flex:1;font-weight:600}
+.srch-h .sch{width:20px;height:20px;flex:0 0 20px;stroke:var(--mute);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.srch.open .sch{transform:rotate(180deg)}
+.srch-b{display:none;padding:0 12px 12px}
+.srch.open .srch-b{display:block}
+.srch-b input{background:var(--card)}
+.tg{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:99px;margin-left:6px;background:var(--line);color:var(--ink);vertical-align:1px}
+.tg.red{background:var(--out);color:#fff}
+.tg.amber{background:#e8b64a;color:#3a2a00}
+.tg.ok{background:var(--in);color:#fff}
+.pi.paid{opacity:.62}
+.chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:16px;cursor:pointer}
+.chk input{width:22px;height:22px;padding:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--tf)}
+.sum2{font-size:13px;color:var(--mute);margin:2px 4px 10px;line-height:1.7}
 </style>
 </head>
 <body>
@@ -145,7 +162,8 @@ const CUR={
   GBP:{n:'英鎊',s:'£',d:2},
   HKD:{n:'港幣',s:'HK$',d:2},
   EUR:{n:'歐羅',s:'€',d:2},
-  JPY:{n:'日圓',s:'¥',d:0}
+  JPY:{n:'日圓',s:'¥',d:0},
+  CNY:{n:'人民幣',s:'CN¥',d:2}
 };
 const CODES=Object.keys(CUR);
 const DEF=['滙豐銀行','恒生銀行','中國銀行(香港)','渣打銀行','東亞銀行','大眾銀行','星展銀行','花旗銀行','中信銀行(國際)','招商永隆銀行',
@@ -194,12 +212,14 @@ function pad2(n){return String(n).padStart(2,'0')}
 function today(){const d=new Date();return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function fresh(){
-  return{v:3,title:DEFTITLE,banks:DEF.map((n,i)=>({id:'b'+(i+1),name:n})),tx:[],del:{},updated:0,bmod:0,last:{from:'b1',to:'b2',cur:'HKD'}};
+  return{v:3,title:DEFTITLE,banks:DEF.map((n,i)=>({id:'b'+(i+1),name:n})),tx:[],pay:[],auto:[],del:{},updated:0,bmod:0,last:{from:'b1',to:'b2',cur:'HKD'}};
 }
 function norm(d){
   d.v=3;
   if(typeof d.title!=='string')d.title=DEFTITLE;
   d.del=d.del&&typeof d.del==='object'?d.del:{};
+  if(!Array.isArray(d.pay))d.pay=[];
+  if(!Array.isArray(d.auto))d.auto=[];
   d.updated=d.updated||0;d.bmod=d.bmod||0;
   d.banks.forEach(b=>{delete b.color});
   while(d.banks.length<NBANK){
@@ -257,6 +277,7 @@ const NAV=[
   ['ledger','流水','<path d="M4 6h16M4 12h16M4 18h10"/>'],
   ['add','新增','<path d="M12 5v14M5 12h14"/>'],
   ['stats','統計','<path d="M5 20V10M12 20V4M19 20v-7"/>'],
+  ['pay','付款','<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>'],
   ['banks','設定','<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>']
 ];
 function renderNav(){
@@ -274,9 +295,10 @@ document.getElementById('nav').addEventListener('click',e=>{
 function go(v){view=v;render();window.scrollTo(0,0)}
 function render(){
   document.getElementById('app').onclick=null;
+  document.getElementById('app').oninput=null;
   renderNav();
-  document.getElementById('hsub').textContent='共 '+S.tx.length+' 筆記錄';
-  ({ledger:vLedger,add:vForm,stats:vStats,banks:vBanks})[view]();
+  document.getElementById('hsub').textContent=view==='pay'?('待付 '+S.pay.filter(t=>!t.paid).length+' 項 ・ 自動轉賬 '+S.auto.length+' 項'):('共 '+S.tx.length+' 筆記錄');
+  ({ledger:vLedger,add:vForm,stats:vStats,pay:vPay,banks:vBanks})[view]();
 }
 
 /* ---------- ledger ---------- */
@@ -435,6 +457,184 @@ function vStats(){
   });
 }
 
+/* ---------- payments (將要付款 / 自動轉賬) ---------- */
+const OPENP={pay:false,auto:false},SOPEN={pay:false,auto:false},SQ={pay:'',auto:''};
+function dayDiff(s){return Math.round((new Date(s+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000)}
+function dayText(d){return d==='L'?'月底':d+' 號'}
+function nextAuto(it){
+  const n=new Date(),y=n.getFullYear(),m=n.getMonth()+1,t=today();
+  const mk=(yy,mm)=>{const last=new Date(yy,mm,0).getDate();const d=(it.day==='L'||it.day>last)?last:it.day;return yy+'-'+pad2(mm)+'-'+pad2(d)};
+  let c=mk(y,m);
+  if(c<t)c=(m===12)?mk(y+1,1):mk(y,m+1);
+  return c;
+}
+function hit(hay,q){const h=String(hay).toLowerCase();return q.trim().toLowerCase().split(/\s+/).filter(Boolean).every(w=>h.includes(w))}
+function payList(){
+  return S.pay.filter(t=>hit([t.name,t.note,t.due,t.amt,t.cur,CUR[t.cur]&&CUR[t.cur].n,t.bank?bname(t.bank):'',t.paid?'已付款':'未付'].join(' '),SQ.pay))
+    .sort((a,b)=>(!!a.paid-!!b.paid)||(a.paid?b.due.localeCompare(a.due):a.due.localeCompare(b.due)));
+}
+function autoList(){
+  const dv=t=>t.day==='L'?32:t.day;
+  return S.auto.filter(t=>hit([t.name,t.note,t.amt,t.cur,CUR[t.cur]&&CUR[t.cur].n,bname(t.from),bname(t.to),dayText(t.day),t.off?'暫停':''].join(' '),SQ.auto))
+    .sort((a,b)=>dv(a)-dv(b)||a.name.localeCompare(b.name));
+}
+function payCard(t){
+  const diff=dayDiff(t.due);let tag='';
+  if(t.paid)tag='<span class="tg ok">已付款</span>';
+  else if(diff<0)tag='<span class="tg red">已逾期 '+(-diff)+' 天</span>';
+  else if(diff===0)tag='<span class="tg amber">今日到期</span>';
+  else if(diff<=7)tag='<span class="tg amber">'+diff+' 天後</span>';
+  return '<div class="card tx pi'+(t.paid?' paid':'')+'" data-k="pay" data-id="'+t.id+'"><div class="mid"><div class="dt">到期 '+esc(t.due)+tag+'</div>'+
+    '<div class="names"><span>'+esc(t.name)+'</span></div>'+
+    (t.bank?'<div class="note">付款銀行：'+esc(bname(t.bank))+'</div>':'')+
+    (t.note?'<div class="note">'+esc(t.note)+'</div>':'')+'</div>'+
+    '<div class="amt">'+fmt(t.amt,t.cur)+'<small>'+CUR[t.cur].n+'</small></div></div>';
+}
+function autoCard(t){
+  return '<div class="card tx pi'+(t.off?' paid':'')+'" data-k="auto" data-id="'+t.id+'"><div class="mid"><div class="dt">每月 '+dayText(t.day)+
+    (t.off?'<span class="tg">已暫停</span>':' ・ 下次 '+esc(nextAuto(t)))+'</div>'+
+    '<div class="names"><span>'+esc(t.name)+'</span></div>'+
+    '<div class="names" style="font-weight:500;font-size:14px;color:var(--mute)"><span>'+esc(bname(t.from))+'</span><span class="arrow">➜</span><span>'+esc(bname(t.to))+'</span></div>'+
+    (t.note?'<div class="note">'+esc(t.note)+'</div>':'')+'</div>'+
+    '<div class="amt">'+fmt(t.amt,t.cur)+'<small>'+CUR[t.cur].n+'</small></div></div>';
+}
+function sumText(list,label){
+  const tot={};list.forEach(t=>{tot[t.cur]=(tot[t.cur]||0)+Number(t.amt)});
+  const parts=CODES.filter(c=>tot[c]).map(c=>fmt(tot[c],c));
+  return parts.length?'<div class="sum2">'+label+'：'+parts.join('　')+'</div>':'';
+}
+function updPL(k){
+  const el=document.getElementById('pl-'+k);if(!el)return;
+  const rows=k==='pay'?payList():autoList();
+  const total=k==='pay'?S.pay.length:S.auto.length;
+  if(!rows.length){el.innerHTML='<div class="empty">'+(total?'沒有符合的項目':(k==='pay'?'還沒有付款項目':'還沒有自動轉賬'))+'</div>';return}
+  let h='';
+  if(k==='pay'){
+    h+=sumText(rows.filter(t=>!t.paid),'待付合計');
+    let g='';
+    rows.forEach(t=>{
+      const w=t.paid?'paid':'todo';
+      if(w!==g){g=w;h+='<div class="day">'+(t.paid?'已付款':'待付款')+'</div>'}
+      h+=payCard(t);
+    });
+  }else{
+    h+=sumText(rows.filter(t=>!t.off),'每月合計');
+    h+=rows.map(autoCard).join('');
+  }
+  el.innerHTML=h;
+}
+function vPay(){
+  const app=document.getElementById('app');
+  const unpaid=S.pay.filter(t=>!t.paid),over=unpaid.filter(t=>dayDiff(t.due)<0).length;
+  const subPay='待付 '+unpaid.length+' 項'+(over?' ・ <span class="out">逾期 '+over+'</span>':'');
+  const subAuto='共 '+S.auto.length+' 項';
+  const chev='<svg class="chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+  const sch='<svg class="sch" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+  const body=k=>'<button type="button" class="btn" data-add="'+k+'">＋ 新增'+(k==='pay'?'付款':'自動轉賬')+'</button>'+
+    '<div class="srch'+(SOPEN[k]?' open':'')+'" data-s="'+k+'"><button type="button" class="srch-h" aria-expanded="'+(SOPEN[k]?'true':'false')+'">'+
+    '<svg class="mag" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span class="srch-t">搜尋</span>'+sch+'</button>'+
+    '<div class="srch-b"><input type="search" id="q'+k+'" placeholder="輸入字眼搜尋，例如：保險、信用卡" value="'+esc(SQ[k])+'" autocomplete="off"></div></div>'+
+    '<div id="pl-'+k+'"></div>';
+  const sec=(k,title,sub)=>'<div class="card acc'+(OPENP[k]?' open':'')+'" data-acc="'+k+'"><button type="button" class="acc-h" aria-expanded="'+(OPENP[k]?'true':'false')+'">'+
+    '<span class="acc-t">'+title+'</span><span class="acc-s">'+sub+'</span>'+chev+'</button><div class="acc-b">'+body(k)+'</div></div>';
+  app.innerHTML=sec('pay','將要付款',subPay)+sec('auto','自動轉賬',subAuto);
+  updPL('pay');updPL('auto');
+  app.onclick=e=>{
+    const h=e.target.closest('.acc-h');
+    if(h){const c=h.parentNode,k=c.dataset.acc;OPENP[k]=!OPENP[k];c.classList.toggle('open',OPENP[k]);h.setAttribute('aria-expanded',OPENP[k]?'true':'false');return}
+    const sh=e.target.closest('.srch-h');
+    if(sh){
+      const c=sh.parentNode,k=c.dataset.s;SOPEN[k]=!SOPEN[k];
+      c.classList.toggle('open',SOPEN[k]);sh.setAttribute('aria-expanded',SOPEN[k]?'true':'false');
+      const q=document.getElementById('q'+k);
+      if(SOPEN[k])q.focus();else{SQ[k]='';q.value='';updPL(k)}
+      return;
+    }
+    const ad=e.target.closest('[data-add]');
+    if(ad){ad.dataset.add==='pay'?openPay(null):openAuto(null);return}
+    const it=e.target.closest('.pi');
+    if(it)(it.dataset.k==='pay'?openPay:openAuto)(it.dataset.id);
+  };
+  app.oninput=e=>{const t=e.target;if(t.id==='qpay'||t.id==='qauto'){const k=t.id.slice(1);SQ[k]=t.value;updPL(k)}};
+}
+function openSheet(html){
+  const m=document.createElement('div');m.className='mask';
+  m.innerHTML='<div class="sheet" style="max-height:90vh">'+html+'</div>';
+  document.body.appendChild(m);return m;
+}
+function bankOpts(sel,none){
+  return (none?'<option value="">不指定</option>':'')+S.banks.map(b=>'<option value="'+b.id+'"'+(sel===b.id?' selected':'')+'>'+esc(bname(b.id))+'</option>').join('');
+}
+function curOpts(sel){return CODES.map(c=>'<option value="'+c+'"'+(sel===c?' selected':'')+'>'+c+' '+CUR[c].n+'</option>').join('')}
+function parseAmt(v,cur){
+  const a=parseFloat(String(v).replace(/,/g,'').trim());
+  return a>0?(CUR[cur].d===0?Math.round(a):Math.round(a*100)/100):0;
+}
+function openPay(id){
+  const e=id?S.pay.find(x=>x.id===id):null;
+  const d=e||{name:'',due:today(),amt:'',cur:S.last.cur||'HKD',bank:'',note:'',paid:false};
+  const m=openSheet('<h3>'+(e?'編輯付款':'新增付款')+'</h3>'+
+    '<label class="f">項目名稱</label><input id="pn" maxlength="40" placeholder="例如：信用卡、水電煤、保險" value="'+esc(d.name)+'" autocomplete="off">'+
+    '<label class="f">到期日</label><input type="date" id="pd" value="'+esc(d.due)+'">'+
+    '<label class="f">貨幣</label><select id="pc">'+curOpts(d.cur)+'</select>'+
+    '<label class="f">金額</label><input id="pa" inputmode="decimal" placeholder="0.00" value="'+esc(d.amt)+'" autocomplete="off">'+
+    '<label class="f">付款銀行（選填）</label><select id="pb">'+bankOpts(d.bank,true)+'</select>'+
+    '<label class="f">備註</label><textarea id="pt" placeholder="例如：帳單編號、付款方法">'+esc(d.note)+'</textarea>'+
+    '<label class="chk"><input type="checkbox" id="pp"'+(d.paid?' checked':'')+'> 已付款</label>'+
+    '<div class="err" id="per"></div>'+
+    '<button class="btn" id="psv">'+(e?'儲存修改':'儲存')+'</button>'+
+    '<div style="height:10px"></div><div class="row"><button class="btn ghost" id="pcn">取消</button>'+(e?'<button class="btn danger" id="pdl">刪除</button>':'')+'</div>');
+  const $=i=>m.querySelector('#'+i);
+  $('pcn').onclick=()=>m.remove();
+  if(e)$('pdl').onclick=async()=>{
+    if(await ask('確定刪除這項付款？','刪除')){S.del[id]=Date.now();S.pay=S.pay.filter(t=>t.id!==id);save();m.remove();toast('已刪除');render()}
+  };
+  $('psv').onclick=()=>{
+    const name=$('pn').value.trim(),due=$('pd').value,cur=$('pc').value,amt=parseAmt($('pa').value,cur);
+    const er=x=>{$('per').textContent=x};
+    if(!name)return er('請輸入項目名稱');
+    if(!due)return er('請選擇到期日');
+    if(!amt)return er('請輸入大於 0 的金額');
+    const rec={name,due,cur,amt,bank:$('pb').value,note:$('pt').value.trim(),paid:$('pp').checked,mod:Date.now()};
+    if(e)Object.assign(e,rec);else S.pay.push(Object.assign({id:uid(),ts:Date.now()},rec));
+    save();m.remove();toast('已儲存');render();
+  };
+}
+function openAuto(id){
+  const e=id?S.auto.find(x=>x.id===id):null;
+  const d=e||{name:'',day:1,from:S.last.from,to:S.last.to,amt:'',cur:S.last.cur||'HKD',note:'',off:false};
+  let dopts='';for(let i=1;i<=31;i++)dopts+='<option value="'+i+'"'+(d.day===i?' selected':'')+'>'+i+' 號</option>';
+  dopts+='<option value="L"'+(d.day==='L'?' selected':'')+'>月底（每月最後一日）</option>';
+  const m=openSheet('<h3>'+(e?'編輯自動轉賬':'新增自動轉賬')+'</h3>'+
+    '<label class="f">項目名稱</label><input id="an" maxlength="40" placeholder="例如：供樓、儲蓄計劃、基金定投" value="'+esc(d.name)+'" autocomplete="off">'+
+    '<label class="f">每月轉賬日</label><select id="ad">'+dopts+'</select>'+
+    '<div class="hint" style="margin-top:4px">如果當月沒有該日（例如 31 號），會當作當月最後一日。</div>'+
+    '<label class="f">轉出銀行（A）</label><select id="af">'+bankOpts(d.from)+'</select>'+
+    '<label class="f">轉入銀行（B）</label><select id="at">'+bankOpts(d.to)+'</select>'+
+    '<label class="f">貨幣</label><select id="ac">'+curOpts(d.cur)+'</select>'+
+    '<label class="f">金額</label><input id="aa" inputmode="decimal" placeholder="0.00" value="'+esc(d.amt)+'" autocomplete="off">'+
+    '<label class="f">備註</label><textarea id="ant" placeholder="例如：轉賬原因">'+esc(d.note)+'</textarea>'+
+    '<label class="chk"><input type="checkbox" id="ao"'+(d.off?'':' checked')+'> 啟用中（取消剔選即暫停）</label>'+
+    '<div class="err" id="aer"></div>'+
+    '<button class="btn" id="asv">'+(e?'儲存修改':'儲存')+'</button>'+
+    '<div style="height:10px"></div><div class="row"><button class="btn ghost" id="acn">取消</button>'+(e?'<button class="btn danger" id="adl">刪除</button>':'')+'</div>');
+  const $=i=>m.querySelector('#'+i);
+  $('acn').onclick=()=>m.remove();
+  if(e)$('adl').onclick=async()=>{
+    if(await ask('確定刪除這項自動轉賬？','刪除')){S.del[id]=Date.now();S.auto=S.auto.filter(t=>t.id!==id);save();m.remove();toast('已刪除');render()}
+  };
+  $('asv').onclick=()=>{
+    const name=$('an').value.trim(),dv=$('ad').value,from=$('af').value,to=$('at').value,cur=$('ac').value,amt=parseAmt($('aa').value,cur);
+    const er=x=>{$('aer').textContent=x};
+    if(!name)return er('請輸入項目名稱');
+    if(from===to)return er('轉出與轉入銀行不能相同');
+    if(!amt)return er('請輸入大於 0 的金額');
+    const rec={name,day:dv==='L'?'L':+dv,from,to,cur,amt,note:$('ant').value.trim(),off:!$('ao').checked,mod:Date.now()};
+    if(e)Object.assign(e,rec);else S.auto.push(Object.assign({id:uid(),ts:Date.now()},rec));
+    save();m.remove();toast('已儲存');render();
+  };
+}
+
 /* ---------- banks & data ---------- */
 function randKey(){
   const a='abcdefghjkmnpqrstuvwxyz23456789';let s='';
@@ -573,11 +773,14 @@ async function gasCall(method,data){
 function merge(L,R){
   const del=Object.assign({},R.del||{});
   Object.keys(L.del||{}).forEach(k=>{del[k]=Math.max(del[k]||0,L.del[k])});
-  const m=new Map(),mt=t=>t.mod||t.ts||0;
-  [].concat(R.tx||[],L.tx||[]).forEach(t=>{const o=m.get(t.id);if(!o||mt(t)>=mt(o))m.set(t.id,t)});
-  const tx=[...m.values()].filter(t=>!(del[t.id]&&del[t.id]>=mt(t)));
+  const mergeList=(a,b)=>{
+    const m=new Map(),mt=t=>t.mod||t.ts||0;
+    [].concat(b||[],a||[]).forEach(t=>{const o=m.get(t.id);if(!o||mt(t)>=mt(o))m.set(t.id,t)});
+    return [...m.values()].filter(t=>!(del[t.id]&&del[t.id]>=mt(t)));
+  };
+  const tx=mergeList(L.tx,R.tx),pay=mergeList(L.pay,R.pay),auto=mergeList(L.auto,R.auto);
   const src=(L.bmod||0)>=(R.bmod||0)?L:R;
-  return norm({v:3,title:src.title,banks:JSON.parse(JSON.stringify(src.banks)),bmod:src.bmod||0,tx,del,updated:Date.now(),last:L.last});
+  return norm({v:3,title:src.title,banks:JSON.parse(JSON.stringify(src.banks)),bmod:src.bmod||0,tx,pay,auto,del,updated:Date.now(),last:L.last});
 }
 function scheduleSync(){
   if(!syncOn())return;
