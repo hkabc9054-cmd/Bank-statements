@@ -141,6 +141,10 @@ pre.code{background:var(--bg);border:1px solid var(--line);border-radius:10px;pa
 .pi.paid{opacity:.62}
 .chk{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font-size:16px;cursor:pointer}
 .chk input{width:22px;height:22px;padding:0;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:var(--tf)}
+.grp{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--accent);margin:20px 4px 10px}
+.grp::after{content:'';flex:1;height:1px;background:var(--line)}
+.grp small{color:var(--mute);font-weight:500;font-size:13px;order:2}
+.grp::after{order:3}
 .sum2{font-size:13px;color:var(--mute);margin:2px 4px 10px;line-height:1.7}
 </style>
 </head>
@@ -461,7 +465,7 @@ function vStats(){
 const OPENP={pay:false,auto:false},SOPEN={pay:false,auto:false},SQ={pay:'',auto:''};
 function dayDiff(s){return Math.round((new Date(s+'T00:00:00')-new Date(today()+'T00:00:00'))/86400000)}
 function dayText(d){return d==='L'?'月底':d+' 號'}
-const EVERY={1:'每月',3:'每3個月',6:'每6個月',12:'每年'};
+const EVERY={1:'每月',2:'每2個月',3:'每3個月',6:'每6個月',12:'每年'};
 function everyText(it){return EVERY[it.every||1]||'每月'}
 function nextAuto(it){
   const n=new Date(),t=today(),iv=it.every||1,ci=n.getFullYear()*12+n.getMonth();
@@ -494,8 +498,8 @@ function payCard(t){
     '<div class="amt">'+fmt(t.amt,t.cur)+'<small>'+CUR[t.cur].n+'</small></div></div>';
 }
 function autoCard(t){
-  return '<div class="card tx pi'+(t.off?' paid':'')+'" data-k="auto" data-id="'+t.id+'"><div class="mid"><div class="dt">'+everyText(t)+' '+dayText(t.day)+
-    (t.off?'<span class="tg">已暫停</span>':' ・ 下次 '+esc(nextAuto(t)))+'</div>'+
+  return '<div class="card tx pi'+(t.off?' paid':'')+'" data-k="auto" data-id="'+t.id+'"><div class="mid"><div class="dt">'+dayText(t.day)+
+    (t.off?'<span class="tg">已暫停</span>':' ・ 下次 <span style="white-space:nowrap">'+esc(nextAuto(t))+'</span>')+'</div>'+
     '<div class="names"><span>'+esc(t.name)+'</span></div>'+
     '<div class="names" style="font-weight:500;font-size:14px;color:var(--mute)"><span>'+esc(bname(t.from))+'</span><span class="arrow">➜</span><span>'+esc(bname(t.to))+'</span></div>'+
     (t.note?'<div class="note">'+esc(t.note)+'</div>':'')+'</div>'+
@@ -522,7 +526,11 @@ function updPL(k){
     });
   }else{
     h+=sumText(rows.filter(t=>!t.off).map(t=>({cur:t.cur,amt:Number(t.amt)/(t.every||1)})),'折合每月合計');
-    h+=rows.map(autoCard).join('');
+    const evOf=t=>EVERY[t.every||1]?(t.every||1):1;
+    Object.keys(EVERY).forEach(k=>{
+      const g=rows.filter(t=>evOf(t)===+k);
+      if(g.length)h+='<div class="grp">'+EVERY[k]+'<small>'+g.length+' 項</small></div>'+g.map(autoCard).join('');
+    });
   }
   el.innerHTML=h;
 }
